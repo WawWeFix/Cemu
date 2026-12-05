@@ -2837,6 +2837,11 @@ void VulkanRenderer::GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isD
 		default:
 			cemuLog_log(LogType::Force, "Unsupported color texture format {:04x}", (uint32)format);
 			cemu_assert_debug(false);
+			// default to placeholder format
+			formatInfoOut->vkImageFormat = VK_FORMAT_R8G8B8A8_UNORM;
+			formatInfoOut->decoder = TextureDecoder_R8_G8_B8_A8::getInstance();
+			formatInfoOut->isAlternateFormat = true;
+			break;
 		}
 	}
 }
