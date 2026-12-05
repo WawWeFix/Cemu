@@ -167,6 +167,9 @@ namespace erreula
 			m_buttonSelection = selection;
 			cemu_assert_debug(selection == BUTTON_SELECTION::LEFT || selection == BUTTON_SELECTION::RIGHT);
 			m_resultCode = selection == BUTTON_SELECTION::LEFT ? m_resultCodeForLeftButton : m_resultCodeForRightButton;
+			// the real library hides the dialog once a button is picked; titles only poll the state
+			if (m_state != ErrEulaState::Disappearing && m_state != ErrEulaState::Hidden)
+				SetState(ErrEulaState::Disappearing);
 		}
 
 		ErrEulaState GetState() const
