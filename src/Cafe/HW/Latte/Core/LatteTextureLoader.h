@@ -949,11 +949,11 @@ public:
 	}
 
 private:
-	// the title converts YUV to RGB in its own shaders, so the components are widened to 4:4:4 and passed through unmodified
+	// fetched as (Cb, Y, Cr), the order the video shaders read; the title converts to RGB itself
 	static void decodeGroup(uint8* groupData, sint32 useSecondLuma, uint8* outputPixel)
 	{
-		outputPixel[0] = useSecondLuma ? groupData[2] : groupData[0];
-		outputPixel[1] = groupData[1];
+		outputPixel[0] = groupData[1];
+		outputPixel[1] = useSecondLuma ? groupData[2] : groupData[0];
 		outputPixel[2] = groupData[3];
 		outputPixel[3] = 255;
 	}
