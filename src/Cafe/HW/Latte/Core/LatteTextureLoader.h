@@ -922,6 +922,43 @@ public:
 	}
 };
 
+// packed YUV 4:2:2 (Y0 U Y1 V), used by video playback surfaces
+class TextureDecoder_YUV422 : public TextureDecoder, public SingletonClass<TextureDecoder_YUV422>
+{
+public:
+	sint32 getBytesPerTexel(LatteTextureLoaderCtx* textureLoader) override
+	{
+		return 4;
+	}
+
+	void decode(LatteTextureLoaderCtx* textureLoader, uint8* outputData) override
+	{
+		for (sint32 y = 0; y < textureLoader->height; y += textureLoader->stepY)
+		{
+			for (sint32 x = 0; x < textureLoader->width; x += textureLoader->stepX)
+			{
+				uint8* groupData = LatteTextureLoader_GetInput(textureLoader, x & ~1, y);
+				decodeGroup(groupData, x & 1, outputData + (x + y * textureLoader->width) * 4);
+			}
+		}
+	}
+
+	void decodePixelToRGBA(uint8* blockData, uint8* outputPixel, uint8 blockOffsetX, uint8 blockOffsetY) override
+	{
+		decodeGroup(blockData - (blockOffsetX & 1) * 2, blockOffsetX & 1, outputPixel);
+	}
+
+private:
+	// the title converts YUV to RGB in its own shaders, so the components are widened to 4:4:4 and passed through unmodified
+	static void decodeGroup(uint8* groupData, sint32 useSecondLuma, uint8* outputPixel)
+	{
+		outputPixel[0] = useSecondLuma ? groupData[2] : groupData[0];
+		outputPixel[1] = groupData[1];
+		outputPixel[2] = groupData[3];
+		outputPixel[3] = 255;
+	}
+};
+
 class TextureDecoder_R4_G4 : public TextureDecoder, public SingletonClass<TextureDecoder_R4_G4>
 {
 public:

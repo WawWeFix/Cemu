@@ -2850,6 +2850,14 @@ void VulkanRenderer::GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isD
 			formatInfoOut->isAlternateFormat = true;
 			break;
 		default:
+			if ((uint32)format == 0x28)
+			{
+				// video playback surface, has no GX2 enum value
+				formatInfoOut->vkImageFormat = VK_FORMAT_R8G8B8A8_UNORM;
+				formatInfoOut->decoder = TextureDecoder_YUV422::getInstance();
+				formatInfoOut->isAlternateFormat = true;
+				break;
+			}
 			cemuLog_log(LogType::Force, "Unsupported color texture format {:04x}", (uint32)format);
 			cemu_assert_debug(false);
 			// default to placeholder format
