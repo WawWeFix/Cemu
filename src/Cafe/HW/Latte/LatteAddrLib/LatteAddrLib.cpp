@@ -948,7 +948,10 @@ namespace LatteAddrLib
 		pOut->pixelBits = pIn->bpp;
 		if (pIn->format != E_HWFMT::INVALID_FORMAT)
 		{
-			bpp = GetBitsPerPixel(pIn->format, &elemMode, &expandX, &expandY);
+			const uint32 hwBpp = GetBitsPerPixel(pIn->format, &elemMode, &expandX, &expandY);
+			// GetBitsPerPixel only covers the formats with a dedicated hardware layout. For the rest, keep the bpp that the caller derived from the format bits instead of zeroing it
+			if (hwBpp != 0)
+				bpp = hwBpp;
 			if (pIn->tileMode == E_HWTILEMODE::TM_LINEAR_ALIGNED && elemMode == 4 && expandX == 3)
 				pIn->flags.linearWA = true;
 			AdjustSurfaceInfo(elemMode, expandX, expandY, &bpp, &width, &height);
