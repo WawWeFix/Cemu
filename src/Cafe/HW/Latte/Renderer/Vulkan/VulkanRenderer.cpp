@@ -2629,6 +2629,11 @@ void VulkanRenderer::GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isD
 			formatInfoOut->vkImageFormat = VK_FORMAT_R8G8_UNORM;
 			formatInfoOut->decoder = TextureDecoder_R8_G8::getInstance();
 			break;
+		case Latte::E_GX2SURFFMT::R8_G8_UNORM | Latte::E_GX2SURFFMT::FMT_BIT_SRGB:
+			// stay on the linear format, creating VK_FORMAT_R8G8_SRGB faults the Nvidia driver
+			formatInfoOut->vkImageFormat = VK_FORMAT_R8G8_UNORM;
+			formatInfoOut->decoder = TextureDecoder_R8_G8::getInstance();
+			break;
 		case Latte::E_GX2SURFFMT::R8_G8_SNORM:
 			formatInfoOut->vkImageFormat = VK_FORMAT_R8G8_SNORM;
 			formatInfoOut->decoder = TextureDecoder_R8_G8::getInstance();
@@ -2682,6 +2687,11 @@ void VulkanRenderer::GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isD
 			formatInfoOut->decoder = TextureDecoder_R16_UINT::getInstance();
 			break;
 		case Latte::E_GX2SURFFMT::R8_UNORM:
+			formatInfoOut->vkImageFormat = VK_FORMAT_R8_UNORM;
+			formatInfoOut->decoder = TextureDecoder_R8::getInstance();
+			break;
+		case Latte::E_GX2SURFFMT::R8_UNORM | Latte::E_GX2SURFFMT::FMT_BIT_SRGB:
+			// stay on the linear format, creating the sRGB variant faults the Nvidia driver
 			formatInfoOut->vkImageFormat = VK_FORMAT_R8_UNORM;
 			formatInfoOut->decoder = TextureDecoder_R8::getInstance();
 			break;
@@ -2802,6 +2812,11 @@ void VulkanRenderer::GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isD
 			formatInfoOut->decoder = TextureDecoder_BC3::getInstance();
 			break;
 		case Latte::E_GX2SURFFMT::BC4_UNORM:
+			formatInfoOut->vkImageFormat = VK_FORMAT_BC4_UNORM_BLOCK;
+			formatInfoOut->decoder = TextureDecoder_BC4::getInstance();
+			break;
+		case Latte::E_GX2SURFFMT::BC4_UNORM | Latte::E_GX2SURFFMT::FMT_BIT_SRGB:
+			// Vulkan has no sRGB variant of BC4, sample it as linear
 			formatInfoOut->vkImageFormat = VK_FORMAT_BC4_UNORM_BLOCK;
 			formatInfoOut->decoder = TextureDecoder_BC4::getInstance();
 			break;
