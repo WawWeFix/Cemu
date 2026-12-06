@@ -2719,6 +2719,12 @@ void VulkanRenderer::GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isD
 				formatInfoOut->isAlternateFormat = true;
 			}
 			break;
+		case Latte::E_GX2SURFFMT::R5_G6_B5_SRGB:
+			// Vulkan has no sRGB variant of the 16bit 5_6_5 formats, decompress instead
+			formatInfoOut->vkImageFormat = VK_FORMAT_R8G8B8A8_SRGB;
+			formatInfoOut->decoder = TextureDecoder_R5G6B5_UNORM_To_RGBA8::getInstance();
+			formatInfoOut->isAlternateFormat = true;
+			break;
 		case Latte::E_GX2SURFFMT::R5_G5_B5_A1_UNORM:
 			if (m_supportedFormatInfo.fmt_a1r5g5b5_unorm_pack == false)
 			{
