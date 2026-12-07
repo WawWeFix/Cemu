@@ -792,6 +792,13 @@ VkDescriptorSetInfo* VulkanRenderer::draw_getOrCreateDescriptorSet(PipelineInfo*
 				samplerInfo.maxLod = (float)iMaxLOD / 64.0f;
 			}
 
+			// a declared mip chain may have no data beyond level 0, stick to the base level
+			if (baseTexture->mipLevels > 1 && baseTexture->mipChainUnwritten)
+			{
+				samplerInfo.minLod = 0.0f;
+				samplerInfo.maxLod = 0.0f;
+			}
+
 			auto filterMin = samplerWords->WORD0.get_XY_MIN_FILTER();
 			cemu_assert_debug(filterMin != Latte::LATTE_SQ_TEX_SAMPLER_WORD0_0::E_XY_FILTER::BICUBIC); // todo
 			samplerInfo.minFilter = (filterMin == Latte::LATTE_SQ_TEX_SAMPLER_WORD0_0::E_XY_FILTER::POINT || filterMin == Latte::LATTE_SQ_TEX_SAMPLER_WORD0_0::E_XY_FILTER::ANISO_POINT) ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;

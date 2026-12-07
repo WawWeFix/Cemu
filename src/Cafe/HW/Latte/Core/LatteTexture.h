@@ -149,6 +149,8 @@ public:
 	MPTR texDataPtrLow{};
 	MPTR texDataPtrHigh{};
 	uint32 texDataHash2{};
+	// set if the mip levels beyond 0 contain no image data
+	bool mipChainUnwritten{ false };
 	// state
 	bool isUpdatedOnGPU{ false }; // set if any GPU-side operation modified this texture and strict one-way RAM->VRAM memory mirroring no longer applies
 	bool enableReadback{ false }; // if true, texture will be mirrored back to CPU RAM under specific circumstances

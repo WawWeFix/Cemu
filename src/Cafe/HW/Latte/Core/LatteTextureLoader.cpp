@@ -646,6 +646,22 @@ void LatteTextureLoader_UpdateTextureSliceData(LatteTexture* tex, uint32 sliceIn
 	{
 		texDecoder->decode(&textureLoader, pixelData);
 	}
+	// detect a declared mip chain that contains no data beyond the base level
+	if (mipIndex == 1 && tex->mipLevels > 1 && imageSize >= 16)
+	{
+		bool isUniform = true;
+		const uint32* texelData = (const uint32*)pixelData;
+		const uint32 texelDwords = imageSize / 4;
+		for (uint32 i = 1; i < texelDwords; i++)
+		{
+			if (texelData[i] != texelData[0])
+			{
+				isUniform = false;
+				break;
+			}
+		}
+		tex->mipChainUnwritten = isUniform;
+	}
 #ifdef BENCHMARK_TEXTURE_DECODING
 	QueryPerformanceCounter(&benchmark_end);
 	QueryPerformanceFrequency(&benchmark_freq);
