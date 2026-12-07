@@ -3,6 +3,7 @@
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 #include "Cafe/HW/Latte/Core/LattePerformanceMonitor.h"
 #include "Common/cpu_features.h"
+#include "util/crypto/crc32.h"
 
 #if defined(ARCH_X86_64) && defined(__GNUC__)
 #include <immintrin.h>
@@ -17,6 +18,7 @@ struct
 		// input data
 		const void* lastPtr;
 		uint32 lastCount;
+		uint32 lastDataHash;
 		LattePrimitiveMode lastPrimitiveMode;
 		LatteIndexType lastIndexType;
 		uint64 lastUsed;
@@ -661,10 +663,17 @@ void LatteIndices_decode(const void* indexData, LatteIndexType indexType, uint32
 	// [x] decode data directly into coherent memory buffer?
 	// [ ] better cache implementation, allow to cache across frames
 
-	// reuse from cache if data didn't change
-	auto cacheEntry = std::find_if(LatteIndexCache.entry.begin(), LatteIndexCache.entry.end(), [indexData, count, primitiveMode, indexType](const auto& entry)
+	// reuse from cache if data didn't change. The pointer alone is not enough: the game may rewrite the same
+	// buffer with a different mesh while keeping the count, which would make the decoder reuse stale indices
+	uint32 indexDataHash = 0;
+	if (indexType != LatteIndexType::AUTO)
 	{
-		return entry.lastPtr == indexData && entry.lastCount == count && entry.lastPrimitiveMode == primitiveMode && entry.lastIndexType == indexType;
+		const uint32 indexElementSize = (indexType == LatteIndexType::U32_BE || indexType == LatteIndexType::U32_LE) ? 4 : 2;
+		indexDataHash = crc32_calc(indexData, (size_t)count * indexElementSize);
+	}
+	auto cacheEntry = std::find_if(LatteIndexCache.entry.begin(), LatteIndexCache.entry.end(), [indexData, count, primitiveMode, indexType, indexDataHash](const auto& entry)
+	{
+		return entry.lastPtr == indexData && entry.lastCount == count && entry.lastDataHash == indexDataHash && entry.lastPrimitiveMode == primitiveMode && entry.lastIndexType == indexType;
 	});
 	if (cacheEntry != LatteIndexCache.entry.end())
 	{
@@ -880,6 +889,7 @@ void LatteIndices_decode(const void* indexData, LatteIndexType indexType, uint32
 	// update cache
 	lruEntry->lastPtr = indexData;
 	lruEntry->lastCount = count;
+	lruEntry->lastDataHash = indexDataHash;
 	lruEntry->lastPrimitiveMode = primitiveMode;
 	lruEntry->lastIndexType = indexType;
 	lruEntry->indexMax = indexMax;
