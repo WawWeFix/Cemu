@@ -8,7 +8,7 @@ void LatteBufferCache_copyStreamoutDataToCache(MPTR physAddress, uint32 size, ui
 void LatteBufferCache_invalidate(MPTR physAddress, uint32 size);
 
 void LatteBufferCache_notifyDCFlush(MPTR address, uint32 size);
-void LatteBufferCache_processDCFlushQueue();
+bool LatteBufferCache_processDCFlushQueue();
 
 void LatteBufferCache_processDeallocations();
 void LatteBufferCache_incrementalCleanup();

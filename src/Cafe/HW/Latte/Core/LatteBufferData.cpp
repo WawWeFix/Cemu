@@ -229,6 +229,11 @@ void LatteBufferCache_Sync(uint32 maxVtxIndex, uint32 baseInstance, uint32 insta
 	cemu_assert_debug(parsedFetchShader);
 	uint32 maxInstance = baseInstance + instanceCount - 1;
 
+	// a pending DC flush means that data the current binding sequence relies on may have been overwritten, which the
+	// incremental path would not pick up until a new binding is requested
+	if (isIncremental && LatteBufferCache_processDCFlushQueue())
+		isIncremental = false;
+
 	// todo - vertex attribute offsets may eventually be allowed to change between incremental draws, we should set the attrib dirty bits in that case
 	if (isIncremental)
 	{

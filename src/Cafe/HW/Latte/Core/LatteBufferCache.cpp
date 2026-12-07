@@ -1065,6 +1065,14 @@ public:
 
 	void checkAndSyncModificationsIfChrononChanged(MPTR reservePhysAddress, uint32 reserveSize)
 	{
+		// the range can be rewritten while it stays bound, re-check it on every use
+		if (reserveSize != 0)
+		{
+			MPTR rangeBegin = reservePhysAddress & ~CACHE_PAGE_SIZE_M1;
+			MPTR rangeEnd = ((reservePhysAddress + reserveSize) + CACHE_PAGE_SIZE_M1) & ~CACHE_PAGE_SIZE_M1;
+			if (rangeBegin < rangeEnd)
+				checkAndSyncModifications(rangeBegin, rangeEnd, true);
+		}
 		if (m_lastModifyCheckCronon != g_currentCacheChronon)
 		{
 			m_lastModifyCheckCronon = g_currentCacheChronon;
@@ -1709,14 +1717,15 @@ void LatteBufferCache_notifyDCFlush(MPTR address, uint32 size)
 	g_spinlockDCFlushQueue.unlock();
 }
 
-void LatteBufferCache_processDCFlushQueue()
+bool LatteBufferCache_processDCFlushQueue()
 {
 	if (s_DCFlushQueue->Empty()) // quick check to avoid locking if there is no work to do
-		return;
+		return false;
 	g_spinlockDCFlushQueue.lock();
 	std::swap(s_DCFlushQueue, s_DCFlushQueueAlternate);
 	g_spinlockDCFlushQueue.unlock();
 	s_DCFlushQueueAlternate->ForAllAndClear([](uint32 index) {LatteBufferCache_invalidatePage(index * CACHE_PAGE_SIZE); });
+	return true;
 }
 
 void LatteBufferCache_notifyDrawDone()
