@@ -204,8 +204,8 @@ bool LatteBufferCache_syncGPUUniformBuffers(LatteDecompilerShader* shader, const
 }
 
 // for detecting when vertex buffer size needs to be extended during incremental rendering
-static sint32 s_vtxStateMaxIndex{};
-static sint32 s_vtxStateMaxInstance{};
+// tracked per attribute buffer, one shared value could be too small for this buffer's indices
+static sint32 s_vtxStateMaxIndexForBuffer[Latte::GPU_LIMITS::NUM_VERTEX_BUFFERS]{};
 
 void LatteBufferCache_ProcessQueues()
 {
@@ -243,29 +243,21 @@ void LatteBufferCache_Sync(uint32 maxVtxIndex, uint32 baseInstance, uint32 insta
 	if (isIncremental)
 	{
 		// dont process flush queue and dont process deallocations yet, we are in the middle of a sequence of drawcalls that (most likely) reuse previous bindings
-		uint32 maxInstance = baseInstance + instanceCount - 1;
-		bool hasBufferChange = attribBufferDirtyMask != 0;
-		if ( maxVtxIndex > s_vtxStateMaxIndex )
+		for (auto& bufferGroup : parsedFetchShader->bufferGroups)
 		{
-			attribBufferDirtyMask = 0xFFFFFFFF;
-			s_vtxStateMaxIndex = maxVtxIndex;
-		}
-		if ( maxInstance > s_vtxStateMaxInstance )
-		{
-			attribBufferDirtyMask = 0xFFFFFFFF;
-			s_vtxStateMaxInstance = maxInstance;
-		}
-		if (hasBufferChange)
-		{
-			s_vtxStateMaxIndex = maxVtxIndex;
-			s_vtxStateMaxInstance = maxInstance;
+			const uint32 bufferIndex = bufferGroup.attributeBufferIndex;
+			sint32 requiredMaxIndex = 0;
+			if (bufferGroup.hasVtxIndexAccess)
+				requiredMaxIndex = (sint32)maxVtxIndex;
+			if (bufferGroup.hasInstanceIndexAccess)
+				requiredMaxIndex = std::max(requiredMaxIndex, (sint32)maxInstance);
+			if (requiredMaxIndex > s_vtxStateMaxIndexForBuffer[bufferIndex])
+				attribBufferDirtyMask |= (1 << bufferIndex); // bound range is too small for this draw, refresh the binding
 		}
 	}
 	else
 	{
 		LatteBufferCache_ProcessQueues();
-		s_vtxStateMaxIndex = maxVtxIndex;
-		s_vtxStateMaxInstance = maxInstance;
 	}
 	attribBufferDirtyMask &= parsedFetchShader->attributeBufferMask;
 
@@ -302,6 +294,7 @@ void LatteBufferCache_Sync(uint32 maxVtxIndex, uint32 baseInstance, uint32 insta
 			uint32 tmpMaxVtxIndex = bufferGroup.hasVtxIndexAccess ? maxVtxIndex : 0;
 			uint32 tmpMaxInstance = bufferGroup.hasInstanceIndexAccess ? maxInstance : 0;
 			uint32 maxStrideIndex = std::max<uint32>(tmpMaxVtxIndex, tmpMaxInstance);
+			s_vtxStateMaxIndexForBuffer[bufferIndex] = (sint32)maxStrideIndex;
 
 			// dont rely on buffer size given by game for upload as it may be very large. Only upload the accessed range
 			uint32 fixedBufferSize = bufferStride * (maxStrideIndex) + bufferGroup.totalAttribRangeSize;
