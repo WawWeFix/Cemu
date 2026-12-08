@@ -2,6 +2,7 @@
 #include "Cafe/HW/Latte/Core/LatteShader.h"
 #include "Cafe/HW/Latte/Core/LattePerformanceMonitor.h"
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
+#include "Cafe/HW/Latte/Core/LatteBufferCache.h"
 
 #include "CafeSystem.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
@@ -176,9 +177,10 @@ void LatteTexture_Invalidate(uint32 physAddr, uint32 size)
 		return; // full cache invalidation for all textures is too expensive, so for now lets ignore it. Most likely games don't use this anyway when they are modifying a single texture
 	std::vector<LatteTexture*> textures;
 	LatteTC_LookupTexturesByPhysAddr(physAddr, textures);
-	uint32 invalidationVal = LatteGPUState.frameCounter - 1;
+	// make the next use of these textures re-check, even if already checked this generation
+	uint64 invalidationVal = g_textureCacheInvalidationGeneration - 1;
 	for (LatteTexture* texture : textures)
-		texture->lastDataUpdateFrameCounter = invalidationVal;
+		texture->lastDataUpdateGeneration = invalidationVal;
 }
 
 // calculate the actually accessed data range

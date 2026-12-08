@@ -164,7 +164,7 @@ public:
 	uint32 lastUpdateFrameCounter{};
 	uint32 reloadCount{};
 	// last update (from RAM data)
-	uint32 lastDataUpdateFrameCounter{};
+	uint64 lastDataUpdateGeneration{}; // value of g_textureCacheInvalidationGeneration at the last data check
 	// optimization
 	bool useLightHash{};
 	// overwrite info

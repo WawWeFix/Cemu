@@ -1,6 +1,7 @@
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "Cafe/HW/Latte/Core/LatteDraw.h"
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
+#include "Cafe/HW/Latte/Core/LatteBufferCache.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Common/cpu_features.h"
 
@@ -225,11 +226,10 @@ bool LatteTC_HasTextureChanged(LatteTexture* hostTexture, bool force)
 		debug_printf("Force invalidate 0x%08x\n", hostTexture->physAddress);
 		hostTexture->forceInvalidate = false;
 	}
-	// only check each texture for updates once a frame
-	// todo: Instead of relying on frames, it would be better to recheck only after any GPU wait operation occurred.
-	if( hostTexture->lastDataUpdateFrameCounter == LatteGPUState.frameCounter && force == false)
+	// re-check each texture once per batch of CPU writes instead of once per frame
+	if( hostTexture->lastDataUpdateGeneration == g_textureCacheInvalidationGeneration && force == false)
 		return false;
-	hostTexture->lastDataUpdateFrameCounter = LatteGPUState.frameCounter;
+	hostTexture->lastDataUpdateGeneration = g_textureCacheInvalidationGeneration;
 	// we assume that certain texture properties indicate that the texture will never be written by the CPU
 	bool isCPUMirroredLinear = hostTexture->tileMode == Latte::E_HWTILEMODE::TM_LINEAR_ALIGNED && hostTexture->enableReadback;
 	if (hostTexture->width == 1280 && !isCPUMirroredLinear && hostTexture->format != Latte::E_GX2SURFFMT::R8_UNORM && hostTexture->format != Latte::E_GX2SURFFMT::BC3_UNORM && force == false)
@@ -275,9 +275,9 @@ void LatteTC_FlagSliceAsGPUUpdated(LatteTexture* hostTexture, uint32 sliceIndex,
 
 void LatteTC_ResetTextureChangeTracker(LatteTexture* hostTexture, bool force)
 {
-	if( hostTexture->lastDataUpdateFrameCounter == LatteGPUState.frameCounter && force == false)
+	if( hostTexture->lastDataUpdateGeneration == g_textureCacheInvalidationGeneration && force == false)
 		return;
-	hostTexture->lastDataUpdateFrameCounter = LatteGPUState.frameCounter;
+	hostTexture->lastDataUpdateGeneration = g_textureCacheInvalidationGeneration;
 	LatteTC_HasTextureChanged(hostTexture, true);
 }
 

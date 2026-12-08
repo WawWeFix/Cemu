@@ -1,5 +1,8 @@
 #pragma once
 
+// incremented when CPU writes may have changed data that textures were decoded from
+extern uint64 g_textureCacheInvalidationGeneration;
+
 void LatteBufferCache_init(size_t bufferSize);
 void LatteBufferCache_UnloadAll();
 

@@ -7,6 +7,7 @@
 #define CACHE_PAGE_SIZE_M1	(CACHE_PAGE_SIZE-1)
 
 uint32 g_currentCacheChronon = 0;
+uint64 g_textureCacheInvalidationGeneration = 0;
 
 template<typename TRangeType, typename TNodeObject>
 class IntervalTree
@@ -1606,6 +1607,7 @@ void LatteBufferCache_invalidate(MPTR physAddress, uint32 size)
 		cemu_assert_debug(physAddress < range->GetRangeEnd() && (physAddress + size) > range->GetRangeBegin());
 		range->invalidate(physAddress, physAddress + size);
 	}
+	g_textureCacheInvalidationGeneration++;
 }
 
 // optimized version of LatteBufferCache_invalidate() if physAddress points to the beginning of a page
@@ -1725,6 +1727,8 @@ bool LatteBufferCache_processDCFlushQueue()
 	std::swap(s_DCFlushQueue, s_DCFlushQueueAlternate);
 	g_spinlockDCFlushQueue.unlock();
 	s_DCFlushQueueAlternate->ForAllAndClear([](uint32 index) {LatteBufferCache_invalidatePage(index * CACHE_PAGE_SIZE); });
+	// textures decoded from these pages must re-check their data
+	g_textureCacheInvalidationGeneration++;
 	return true;
 }
 
