@@ -663,26 +663,38 @@ void LatteIndices_decode(const void* indexData, LatteIndexType indexType, uint32
 	// [x] decode data directly into coherent memory buffer?
 	// [ ] better cache implementation, allow to cache across frames
 
-	// reuse from cache if data didn't change. The pointer alone is not enough: the game may rewrite the same
-	// buffer with a different mesh while keeping the count, which would make the decoder reuse stale indices
-	uint32 indexDataHash = 0;
-	if (indexType != LatteIndexType::AUTO)
+	// reuse from cache only if the data matches. The pointer and count are not enough: the same
+	// buffer can be rewritten with a different mesh of equal length
+	size_t cacheEntryIndex = LatteIndexCache.entry.size();
+	for (size_t i = 0; i < LatteIndexCache.entry.size(); i++)
 	{
-		const uint32 indexElementSize = (indexType == LatteIndexType::U32_BE || indexType == LatteIndexType::U32_LE) ? 4 : 2;
-		indexDataHash = crc32_calc(indexData, (size_t)count * indexElementSize);
+		const auto& entry = LatteIndexCache.entry[i];
+		if (entry.lastPtr == indexData && entry.lastCount == count && entry.lastPrimitiveMode == primitiveMode && entry.lastIndexType == indexType)
+		{
+			cacheEntryIndex = i;
+			break;
+		}
 	}
-	auto cacheEntry = std::find_if(LatteIndexCache.entry.begin(), LatteIndexCache.entry.end(), [indexData, count, primitiveMode, indexType, indexDataHash](const auto& entry)
+	uint32 indexDataHash = 0;
+	bool indexDataHashValid = false;
+	if (cacheEntryIndex < LatteIndexCache.entry.size())
 	{
-		return entry.lastPtr == indexData && entry.lastCount == count && entry.lastDataHash == indexDataHash && entry.lastPrimitiveMode == primitiveMode && entry.lastIndexType == indexType;
-	});
-	if (cacheEntry != LatteIndexCache.entry.end())
-	{
-		indexMax = cacheEntry->indexMax;
-		renderIndexType = cacheEntry->renderIndexType;
-		outputCount = cacheEntry->outputCount;
-		indexAllocation = cacheEntry->indexAllocation;
-		cacheEntry->lastUsed = LatteIndices_GetNextUsageIndex();
-		return;
+		auto& cacheEntry = LatteIndexCache.entry[cacheEntryIndex];
+		if (indexType != LatteIndexType::AUTO)
+		{
+			const uint32 indexElementSize = (indexType == LatteIndexType::U32_BE || indexType == LatteIndexType::U32_LE) ? 4 : 2;
+			indexDataHash = crc32_calc(indexData, (size_t)count * indexElementSize);
+			indexDataHashValid = true;
+		}
+		if (cacheEntry.lastDataHash == indexDataHash)
+		{
+			indexMax = cacheEntry.indexMax;
+			renderIndexType = cacheEntry.renderIndexType;
+			outputCount = cacheEntry.outputCount;
+			indexAllocation = cacheEntry.indexAllocation;
+			cacheEntry.lastUsed = LatteIndices_GetNextUsageIndex();
+			return;
+		}
 	}
 
 	outputCount = 0;
@@ -889,6 +901,11 @@ void LatteIndices_decode(const void* indexData, LatteIndexType indexType, uint32
 	// update cache
 	lruEntry->lastPtr = indexData;
 	lruEntry->lastCount = count;
+	if (!indexDataHashValid && indexType != LatteIndexType::AUTO)
+	{
+		const uint32 indexElementSize = (indexType == LatteIndexType::U32_BE || indexType == LatteIndexType::U32_LE) ? 4 : 2;
+		indexDataHash = crc32_calc(indexData, (size_t)count * indexElementSize);
+	}
 	lruEntry->lastDataHash = indexDataHash;
 	lruEntry->lastPrimitiveMode = primitiveMode;
 	lruEntry->lastIndexType = indexType;
