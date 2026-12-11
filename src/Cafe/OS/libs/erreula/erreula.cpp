@@ -128,6 +128,12 @@ namespace erreula
 
 		void DoDisappearError()
 		{
+			// cancel before the dialog was ever shown, otherwise it matures to Visible and flashes for a frame
+			if (m_state == ErrEulaState::Appearing)
+			{
+				SetState(ErrEulaState::Hidden);
+				return;
+			}
 			if(m_state != ErrEulaState::Visible)
 				return;
 			SetState(ErrEulaState::Disappearing);
@@ -153,12 +159,12 @@ namespace erreula
 
 		bool IsDecideSelectLeftButtonError() const
 		{
-			return m_buttonSelection != BUTTON_SELECTION::LEFT;
+			return m_buttonSelection == BUTTON_SELECTION::LEFT;
 		}
 
 		bool IsDecideSelectRightButtonError() const
 		{
-			return m_buttonSelection != BUTTON_SELECTION::RIGHT;
+			return m_buttonSelection == BUTTON_SELECTION::RIGHT;
 		}
 
 		void SetButtonSelection(BUTTON_SELECTION selection)
