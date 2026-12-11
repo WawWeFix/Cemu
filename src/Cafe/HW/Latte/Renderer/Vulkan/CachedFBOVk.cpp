@@ -25,7 +25,7 @@ void CachedFBOVk::CreateRenderPass()
 	if (depthBuffer.texture)
 	{
 		LatteTextureViewVk* depthTexVk = static_cast<LatteTextureViewVk*>(depthBuffer.texture);
-		auto depthBufferViewObj = depthTexVk->GetIdentityView();
+		auto depthBufferViewObj = depthTexVk->GetAttachmentView();
 		attachmentInfo.depthAttachment.viewObj = depthBufferViewObj;
 		attachmentInfo.depthAttachment.format = depthTexVk->GetFormat();
 		attachmentInfo.depthAttachment.hasStencil = depthTexVk->baseTexture->hasStencil;
@@ -71,7 +71,8 @@ VKRObjectTextureView* CachedFBOVk::GetDepthStencilBufferImageView(bool& hasStenc
 		return nullptr;
 	cemu_assert_debug(textureViewVk->numMip == 1);
 	hasStencil = textureViewVk->baseTexture->hasStencil;
-	return textureViewVk->GetIdentityView();
+	// attachment view: keeps the stencil planes for D24/D32 depth buffers
+	return textureViewVk->GetAttachmentView();
 }
 
 void CachedFBOVk::CreateFramebuffer()

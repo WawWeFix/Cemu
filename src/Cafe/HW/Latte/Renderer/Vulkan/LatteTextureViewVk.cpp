@@ -85,6 +85,9 @@ LatteTextureViewVk::~LatteTextureViewVk()
 	if (m_identityView)
 		VulkanRenderer::GetInstance()->ReleaseDestructibleObject(m_identityView);
 
+	if (m_attachmentView)
+		VulkanRenderer::GetInstance()->ReleaseDestructibleObject(m_attachmentView);
+
 	if (m_fallbackCache)
 	{
 		for (auto& itr : *m_fallbackCache)
@@ -94,7 +97,7 @@ LatteTextureViewVk::~LatteTextureViewVk()
 	}
 }
 
-VKRObjectTextureView* LatteTextureViewVk::CreateView(VkComponentSwizzle r, VkComponentSwizzle g, VkComponentSwizzle b, VkComponentSwizzle a)
+VKRObjectTextureView* LatteTextureViewVk::CreateView(VkComponentSwizzle r, VkComponentSwizzle g, VkComponentSwizzle b, VkComponentSwizzle a, bool keepStencilAspect)
 {
 	VkImageViewCreateInfo viewInfo{};
 	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -102,8 +105,10 @@ VKRObjectTextureView* LatteTextureViewVk::CreateView(VkComponentSwizzle r, VkCom
 	viewInfo.viewType = GetImageViewTypeFromGX2Dim(dim);
 	viewInfo.format = m_format;
 	viewInfo.subresourceRange.aspectMask = GetBaseImage()->GetImageAspect();
-	if (viewInfo.subresourceRange.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT)
-		viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT; // make sure stencil is never set, we only support sampling depth for now
+	// sampled depth views exclude the stencil planes (we only support sampling depth),
+	// attachment views keep them, otherwise stencil tests have no effect
+	if (!keepStencilAspect && (viewInfo.subresourceRange.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT))
+		viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
 	viewInfo.subresourceRange.baseMipLevel = firstMip;
 	viewInfo.subresourceRange.levelCount = this->numMip;
 	if (viewInfo.viewType == VK_IMAGE_VIEW_TYPE_3D && baseTexture->Is3DTexture())
@@ -139,6 +144,17 @@ VKRObjectTextureView* LatteTextureViewVk::GetIdentityView()
 		return m_identityView;
 	m_identityView = CreateView(VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY);
 	return m_identityView;
+}
+
+VKRObjectTextureView* LatteTextureViewVk::GetAttachmentView()
+{
+	// color attachments use the identity view
+	if ((GetBaseImage()->GetImageAspect() & VK_IMAGE_ASPECT_DEPTH_BIT) == 0)
+		return GetIdentityView();
+	if (m_attachmentView)
+		return m_attachmentView;
+	m_attachmentView = CreateView(VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, true);
+	return m_attachmentView;
 }
 
 VKRObjectTextureView* LatteTextureViewVk::GetSamplerView(uint32 gpuSamplerSwizzle)
