@@ -203,8 +203,7 @@ bool LatteBufferCache_syncGPUUniformBuffers(LatteDecompilerShader* shader, const
 	return hasChange;
 }
 
-// for detecting when vertex buffer size needs to be extended during incremental rendering
-// tracked per attribute buffer, one shared value could be too small for this buffer's indices
+// for detecting when vertex buffer size needs to be extended during incremental rendering, tracked per attribute buffer
 static sint32 s_vtxStateMaxIndexForBuffer[Latte::GPU_LIMITS::NUM_VERTEX_BUFFERS]{};
 
 void LatteBufferCache_ProcessQueues()
@@ -229,8 +228,8 @@ void LatteBufferCache_Sync(uint32 maxVtxIndex, uint32 baseInstance, uint32 insta
 	cemu_assert_debug(parsedFetchShader);
 	uint32 maxInstance = baseInstance + instanceCount - 1;
 
-	// a pending DC flush may have overwritten buffers the current binding sequence still uses.
-	// Re-bind them so their ranges are re-checked; a full sync would free buffers earlier draws still reference
+	// a pending DC flush may have overwritten bound buffers, re-bind so their ranges are re-checked.
+	// A full sync would also free buffers that earlier draws still reference
 	if (LatteBufferCache_processDCFlushQueue())
 	{
 		attribBufferDirtyMask = 0xFFFFFFFF;

@@ -105,8 +105,7 @@ VKRObjectTextureView* LatteTextureViewVk::CreateView(VkComponentSwizzle r, VkCom
 	viewInfo.viewType = GetImageViewTypeFromGX2Dim(dim);
 	viewInfo.format = m_format;
 	viewInfo.subresourceRange.aspectMask = GetBaseImage()->GetImageAspect();
-	// sampled depth views exclude the stencil planes (we only support sampling depth),
-	// attachment views keep them, otherwise stencil tests have no effect
+	// sampling a depth texture reads the depth planes only, attachments need both or stencil writes go nowhere
 	if (!keepStencilAspect && (viewInfo.subresourceRange.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT))
 		viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
 	viewInfo.subresourceRange.baseMipLevel = firstMip;

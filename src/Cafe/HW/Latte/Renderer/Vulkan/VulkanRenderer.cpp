@@ -2691,7 +2691,7 @@ void VulkanRenderer::GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isD
 			formatInfoOut->decoder = TextureDecoder_R8::getInstance();
 			break;
 		case Latte::E_GX2SURFFMT::R8_UNORM | Latte::E_GX2SURFFMT::FMT_BIT_SRGB:
-			// stay on the linear format, creating the sRGB variant faults the Nvidia driver
+			// VK_FORMAT_R8_SRGB faults the Nvidia driver, stay on the linear format
 			formatInfoOut->vkImageFormat = VK_FORMAT_R8_UNORM;
 			formatInfoOut->decoder = TextureDecoder_R8::getInstance();
 			break;
